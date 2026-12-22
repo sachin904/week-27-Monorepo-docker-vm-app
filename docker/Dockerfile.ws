@@ -11,6 +11,7 @@ COPY ./turbo.json ./turbo.json
 COPY ./apps/ws ./apps/ws
 
 RUN bun install 
+ARG DATABASE_URL  
 RUN bun run db:generate
 
 EXPOSE 8081
