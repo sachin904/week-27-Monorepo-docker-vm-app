@@ -1,0 +1,4 @@
+node_modules
+.env
+apps/web/.next
+packages/db/generated
