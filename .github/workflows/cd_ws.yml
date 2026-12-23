@@ -23,3 +23,16 @@ jobs:
             DATABASE_URL=${{ secrets.DATABASE_URL }}
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/user-app-ws:${{ github.sha }}
+
+      - name: Deploy to VM
+        run: |
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/ssh_key
+          chmod 600 ~/ssh_key
+          ssh -o StrictHostKeyChecking=no -i ~/ssh_key ubuntu@16.178.203.112 "
+            set -e
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/user-app-ws:${{ github.sha }}
+            docker rm -f ws || true
+            docker run -d --name ws --network myapp --restart unless-stopped -p 8081:8081 \
+              -e DATABASE_URL='${{ secrets.DATABASE_URL }}' \
+              ${{ secrets.DOCKERHUB_USERNAME }}/user-app-ws:${{ github.sha }}
+          "

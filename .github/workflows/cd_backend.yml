@@ -6,16 +6,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-        with:
-          fetch-depth: 0
-      
+      - uses: actions/checkout@v4
+
       - name: Docker login
-        uses: docker/login-action@v2
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -25,3 +23,16 @@ jobs:
             DATABASE_URL=${{ secrets.DATABASE_URL }}
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/user-app-backend:${{ github.sha }}
+
+      - name: Deploy to VM
+        run: |
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/ssh_key
+          chmod 600 ~/ssh_key
+          ssh -o StrictHostKeyChecking=no -i ~/ssh_key ubuntu@16.178.203.112 "
+            set -e
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/user-app-backend:${{ github.sha }}
+            docker rm -f backend || true
+            docker run -d --name backend --network myapp --restart unless-stopped -p 8080:8080 \
+              -e DATABASE_URL='${{ secrets.DATABASE_URL }}' \
+              ${{ secrets.DOCKERHUB_USERNAME }}/user-app-backend:${{ github.sha }}
+          "
